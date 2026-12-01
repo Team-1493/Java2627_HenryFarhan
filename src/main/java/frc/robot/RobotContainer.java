@@ -29,7 +29,7 @@ import frc.robot.commands.TestPhotonVisionCommand;
 
 public class RobotContainer {
     private static final String ShooterSystem = null;
-    private final PhotonVisionSubsystem vision = new PhotonVisionSubsystem();
+    //private final PhotonVisionSubsystem vision = new PhotonVisionSubsystem()
     private final FollowController followController = new FollowController();
 
     private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired
@@ -52,7 +52,7 @@ public class RobotContainer {
     private final CommandXboxController joystick = new CommandXboxController(0);
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
-
+    private final PhotonVisionSubsystem vision = new PhotonVisionSubsystem(drivetrain);
     private final FollowMe followMeCommand = new FollowMe(drivetrain, followController, vision);
 
     public RobotContainer() {

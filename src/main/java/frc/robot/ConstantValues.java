@@ -129,7 +129,7 @@ public class ConstantValues {
         public static double STRAFE_KD = 0.0;
         public static double STRAFE_KI = 0.0;
 
-        public static double YAW_KP = 1.0;
+        public static double YAW_KP = 2.0;
         public static double YAW_KD = 0.0;
         public static double YAW_KI = 0.0;
         public static double YAW_TRAPEZOIDAL_MAX_VEL = 2.0;

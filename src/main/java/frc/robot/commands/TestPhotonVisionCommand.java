@@ -13,7 +13,7 @@ import java.util.Optional;
 public class TestPhotonVisionCommand extends Command {
 
     private final PhotonVisionSubsystem vision;
-
+ 
     public TestPhotonVisionCommand(
         PhotonVisionSubsystem vision
     ) {
