@@ -21,7 +21,6 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.ConstantValues;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.ShooterSystem;
-import frc.robot.commands.FollowController;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
 import frc.robot.commands.ShootCommand;
 import frc.robot.commands.FollowMe;
@@ -29,8 +28,6 @@ import frc.robot.commands.TestPhotonVisionCommand;
 
 public class RobotContainer {
     private static final String ShooterSystem = null;
-    //private final PhotonVisionSubsystem vision = new PhotonVisionSubsystem()
-    private final FollowController followController = new FollowController();
 
     private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired
                                                                                         // top
@@ -53,7 +50,7 @@ public class RobotContainer {
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
     private final PhotonVisionSubsystem vision = new PhotonVisionSubsystem(drivetrain);
-    private final FollowMe followMeCommand = new FollowMe(drivetrain, followController, vision);
+    private final FollowMe followMeCommand = new FollowMe(drivetrain, vision);
 
     public RobotContainer() {
         ConstantValues.getInstance();

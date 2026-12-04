@@ -1,33 +1,94 @@
 package frc.robot.commands;
 
+import java.util.Optional;
+
+import org.photonvision.targeting.PhotonTrackedTarget;
+
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import frc.robot.subsystems.vision.PhotonVisionSubsystem;
+import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.controller.PIDController;
+import edu.wpi.first.math.controller.ProfiledPIDController;
+import edu.wpi.first.math.geometry.Transform3d;
+import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
+import frc.robot.ConstantValues;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
 public class FollowMe extends Command {
     private final CommandSwerveDrivetrain drivetrain;
-
-    private final FollowController controller;
-    //private final PhotonVisionSubsystem vision;
     private final PhotonVisionSubsystem vision;
+    
+    private final double DISTANCE = 1.0;
+    private final double MAX_SPEED = 0.5;
+
+    private final PIDController forwardPID = new PIDController(
+        ConstantValues.FollowerConstants.FORWARD_KP,
+        ConstantValues.FollowerConstants.FORWARD_KI,
+        ConstantValues.FollowerConstants.FORWARD_KD
+    );
+    private final PIDController strafePID = new PIDController(
+        ConstantValues.FollowerConstants.STRAFE_KP,
+        ConstantValues.FollowerConstants.STRAFE_KI,
+        ConstantValues.FollowerConstants.STRAFE_KD
+    );
+    private final ProfiledPIDController yawPID = new ProfiledPIDController(
+        ConstantValues.FollowerConstants.YAW_KP,
+        ConstantValues.FollowerConstants.YAW_KI,
+        ConstantValues.FollowerConstants.YAW_KD,
+        new TrapezoidProfile.Constraints(
+            ConstantValues.FollowerConstants.YAW_TRAPEZOIDAL_MAX_VEL,
+            ConstantValues.FollowerConstants.YAW_TRAPEZOIDAL_MAX_ACC
+        )
+    );
+
     private final SwerveRequest.RobotCentric driveRequest = new SwerveRequest.RobotCentric();
     
-    public FollowMe(CommandSwerveDrivetrain drivetrain, FollowController controller, PhotonVisionSubsystem vision) {
+    public FollowMe(CommandSwerveDrivetrain drivetrain, PhotonVisionSubsystem vision) {
         this.drivetrain = drivetrain;
-        this.controller = controller;
         this.vision = vision;
         addRequirements(drivetrain, vision);
+        forwardPID.setTolerance(0.05);
+        strafePID.setTolerance(0.05);
+        yawPID.setTolerance(Math.toRadians(2));
+        yawPID.enableContinuousInput(-Math.PI, Math.PI);
     }
     @Override
     public void initialize() {
-        controller.reset();
+        double currentYawP = SmartDashboard.getNumber("Follower YawKP", ConstantValues.FollowerConstants.FORWARD_KP);
+        double currentYawI = SmartDashboard.getNumber("Follower YawKI", ConstantValues.FollowerConstants.FORWARD_KI);
+        double currentYawD = SmartDashboard.getNumber("Follower YawPD", ConstantValues.FollowerConstants.FORWARD_KD);
+        yawPID.setP(currentYawP);
+        yawPID.setI(currentYawI);
+        yawPID.setD(currentYawD);
+    }
+    
+    private double[] calculate() {
+        Optional<PhotonTrackedTarget> target = vision.getFrontTarget();
+        if (target.isEmpty()) {
+            return new double[] {0, 0, 0};
+        }
+        
+        PhotonTrackedTarget trackedTarget = target.get();
+        Transform3d trans =  trackedTarget.getBestCameraToTarget();
+
+        double forwardDist = trans.getX();
+        double strafeDist = trans.getY();
+        double yaw = Math.atan2(forwardDist, -strafeDist);
+        System.out.println(forwardDist+"  "+strafeDist+"  "+yaw);
+        double forward = forwardPID.calculate(forwardDist, DISTANCE);
+        double strafe = strafePID.calculate(strafeDist, 0.0);
+        double rotation = yawPID.calculate(yaw, 0.0);
+        forward = MathUtil.clamp(forward, -MAX_SPEED, MAX_SPEED);
+        strafe = MathUtil.clamp(strafe, -MAX_SPEED, MAX_SPEED);
+
+        return new double[] {forward, strafe, rotation};
     }
     @Override
     public void execute() {
-        double[] output = controller.calculate(vision);
-        double yawError = controller.getYawError();
+        double[] output = calculate();
+        double yawError = yawPID.getPositionError();
         drivetrain.setControl(
             driveRequest
             .withVelocityX(0)
@@ -43,7 +104,11 @@ public class FollowMe extends Command {
             .withVelocityY(0)
             .withRotationalRate(0)
         );
-        controller.reset();
+        forwardPID.reset();
+        strafePID.reset();
+        yawPID.reset(
+            new TrapezoidProfile.State(0.0, 0.0)
+        );
     }   
     public boolean isFinished() {
         return false;

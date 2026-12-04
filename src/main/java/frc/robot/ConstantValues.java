@@ -133,7 +133,7 @@ public class ConstantValues {
         public static double YAW_KD = 0.0;
         public static double YAW_KI = 0.0;
         public static double YAW_TRAPEZOIDAL_MAX_VEL = 2.0;
-        public static double YAW_TRAPEZOIDAL_MAX_ACC = 0.0;
+        public static double YAW_TRAPEZOIDAL_MAX_ACC = 2.0;
     }
 
     public static void updateConstants() {
